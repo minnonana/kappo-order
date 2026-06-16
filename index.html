@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>割烹料理屋 オーダーシステム</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f3f0;
+      color: #1a1a1a;
+    }
+    
+    .app {
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .header {
+      background: #fff;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 0.75rem 1.5rem;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    
+    .header h1 {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+    
+    .seat-selector {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    
+    .seat-btn-header {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      background: #f9f9f9;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 12px;
+      white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.2s;
+    }
+    
+    .seat-btn-header:hover {
+      background: #f0ede9;
+    }
+    
+    .seat-btn-header.active {
+      border: 2px solid #d4741d;
+      background: #fff3e8;
+      color: #d4741d;
+    }
+    
+    .seat-name {
+      font-size: 11px;
+      font-weight: 600;
+    }
+    
+    .seat-info {
+      font-size: 10px;
+      color: #999;
+    }
+    
+    .seat-btn-header.active .seat-info {
+      color: #d4741d;
+    }
+    
+    .content {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+    
+    .screen {
+      display: none;
+    }
+    
+    .screen.active {
+      display: block;
+    }
+    
+    .screen-title {
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 1.5rem;
+    }
+    
+    .category-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 1.5rem;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    
+    .category-tab {
+      padding: 8px 16px;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    
+    .category-tab:hover {
+      background: #f9f9f9;
+    }
+    
+    .category-tab.active {
+      border: 2px solid #d4741d;
+      background: #fff3e8;
+      color: #d4741d;
+    }
+    
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    
+    .menu-item {
+      padding: 12px;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    
+    .menu-item:hover {
+      border-color: #d4741d;
+      background: #fff9f5;
+    }
+    
+    .menu-item-name {
+      font-weight: 500;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    
+    .menu-item-price {
+      font-size: 13px;
+      color: #666;
+    }
+    
+    .input-modal {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    
+    .form-group label {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    
+    .form-group input,
+    .form-group select {
+      padding: 10px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #d4741d;
+      box-shadow: 0 0 0 3px rgba(212, 116, 29, 0.1);
+    }
+    
+    .qty-input {
+      font-size: 16px;
+      text-align: center;
+    }
+    
+    .order-list {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 14px;
+    }
+    
+    .order-item:last-child {
+      border-bottom: none;
+    }
+    
+    .order-item-name {
+      flex: 1;
+    }
+    
+    .order-item-qty {
+      color: #999;
+      margin: 0 8px;
+    }
+    
+    .order-item-price {
+      font-weight: 500;
+      margin-right: 12px;
+    }
+    
+    .order-item-remove {
+      background: none;
+      border: none;
+      color: #e74c3c;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 0;
+      width: 24px;
+    }
+    
+    .summary {
+      background: #f9f9f9;
+      border-radius: 6px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    
+    .summary-line.total {
+      border-top: 1px solid #ddd;
+      padding-top: 8px;
+      font-size: 16px;
+      font-weight: 600;
+    }
+    
+    .summary-label {
+      color: #666;
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn {
+      padding: 12px 16px;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    
+    .btn:hover {
+      background: #f9f9f9;
+    }
+    
+    .btn.primary {
+      border: 1px solid #d4741d;
+      background: #d4741d;
+      color: #fff;
+    }
+    
+    .btn.primary:hover {
+      background: #c0641a;
+    }
+    
+    .btn.danger {
+      color: #e74c3c;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 2rem;
+      color: #999;
+      font-size: 14px;
+    }
+    
+    .course-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    
+    .course-btn {
+      padding: 16px;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 14px;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    
+    .course-btn:hover {
+      background: #f9f9f9;
+      border-color: #d4741d;
+    }
+    
+    .seat-setup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 1.5rem;
+    }
+    
+    .seat-setup-card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    
+    .seat-setup-title {
+      font-weight: 500;
+      margin-bottom: 1rem;
+    }
+    
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .modal-overlay.active {
+      display: flex;
+    }
+    
+    .modal-content {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.5rem;
+      max-width: 300px;
+      width: 90%;
+    }
+    
+    .modal-title {
+      font-weight: 600;
+      margin-bottom: 1rem;
+      font-size: 16px;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .option-btn {
+      padding: 12px;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      font-size: 13px;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .option-btn:hover {
+      border-color: #d4741d;
+      background: #fff9f5;
+    }
+
+    .added-banner {
+      background: #d4f1de;
+      border: 2px solid #27ae60;
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+      text-align: center;
+      font-weight: 500;
+      color: #27ae60;
+    }
+
+    .order-summary-box {
+      background: #fff;
+      border: 3px solid #333;
+      border-radius: 0;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .order-summary-title {
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: #333;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .order-summary-item {
+      font-size: 13px;
+      padding: 8px 0;
+      color: #333;
+      display: grid;
+      grid-template-columns: 1fr 60px 100px;
+      gap: 12px;
+      border-bottom: 1px dotted #ddd;
+      align-items: center;
+    }
+
+    .order-summary-item-name {
+      flex: 1;
+      word-break: break-word;
+    }
+
+    .order-summary-item-qty {
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .order-summary-item-price {
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .order-summary-total {
+      border-top: 2px solid #333;
+      padding-top: 0.75rem;
+      margin-top: 0.75rem;
+      font-weight: 700;
+      color: #000;
+      font-size: 16px;
+      display: grid;
+      grid-template-columns: 1fr 60px 100px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .order-summary-header {
+      display: grid;
+      grid-template-columns: 1fr 60px 100px;
+      gap: 12px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 2px solid #333;
+      font-weight: 600;
+      font-size: 13px;
+      color: #333;
+    }
+
+    .order-summary-header-item {
+      text-align: left;
+    }
+
+    .order-summary-header-qty {
+      text-align: right;
+    }
+
+    .order-summary-header-price {
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>割烹料理屋 オーダーシステム</h1>
+      <div class="seat-selector">
+        <button class="seat-btn-header active" data-seat="個室" onclick="selectSeat(this)" ondblclick="openEditModal('個室'); return false;">
+          <div class="seat-name">個室</div>
+          <div class="seat-info" id="info-個室"></div>
+        </button>
+        <button class="seat-btn-header" data-seat="テーブル" onclick="selectSeat(this)" ondblclick="openEditModal('テーブル'); return false;">
+          <div class="seat-name">テーブル</div>
+          <div class="seat-info" id="info-テーブル"></div>
+        </button>
+        <button class="seat-btn-header" data-seat="カウンター1" onclick="selectSeat(this)" ondblclick="openEditModal('カウンター1'); return false;">
+          <div class="seat-name">カウ1</div>
+          <div class="seat-info" id="info-カウンター1"></div>
+        </button>
+        <button class="seat-btn-header" data-seat="カウンター2" onclick="selectSeat(this)" ondblclick="openEditModal('カウンター2'); return false;">
+          <div class="seat-name">カウ2</div>
+          <div class="seat-info" id="info-カウンター2"></div>
+        </button>
+        <button class="seat-btn-header" data-seat="カウンター3" onclick="selectSeat(this)" ondblclick="openEditModal('カウンター3'); return false;">
+          <div class="seat-name">カウ3</div>
+          <div class="seat-info" id="info-カウンター3"></div>
+        </button>
+      </div>
+    </div>
+    
+    <!-- Edit Seat Modal -->
+    <div id="editSeatModal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-title">座席情報を編集</div>
+        <div class="form-group">
+          <label>名前</label>
+          <input type="text" id="editSeatName" placeholder="例：田中">
+        </div>
+        <div class="form-group">
+          <label>人数</label>
+          <input type="number" id="editSeatPeople" value="0" min="0">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn primary" style="flex: 1;" onclick="saveEditSeatInfo()">保存</button>
+          <button class="btn" style="flex: 1;" onclick="closeEditModal()">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Options Modal (焼酎・茶・ワイン用) -->
+    <div id="optionsModal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-title" id="optionsTitle">選択してください</div>
+        <div class="option-grid" id="optionsGrid"></div>
+        <button class="btn" style="width: 100%;" onclick="closeOptionsModal()">キャンセル</button>
+      </div>
+    </div>
+
+    <!-- Quantity Modal -->
+    <div id="qtyModal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-title" id="qtyTitle">数量を選択</div>
+        <div id="qtyContent"></div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn primary" style="flex: 1;" onclick="confirmQty()">追加</button>
+          <button class="btn" style="flex: 1;" onclick="closeQtyModal()">キャンセル</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Course Confirmation Modal -->
+    <div id="confirmModal" class="modal-overlay">
+      <div class="modal-content">
+        <div class="modal-title">数量を選択</div>
+        <div class="form-group">
+          <label>数量</label>
+          <input type="number" id="confirmQty" value="1" min="1" class="qty-input">
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn primary" style="flex: 1;" onclick="addConfirmedOrder()">追加する</button>
+          <button class="btn" style="flex: 1;" onclick="closeConfirmModal()">キャンセル</button>
+        </div>
+      </div>
+    </div>
+    
+    <div class="content">
+      <!-- Setup Screen -->
+      <div id="setupScreen" class="screen active">
+        <div class="screen-title">席の情報を設定してください</div>
+        <div class="seat-setup-grid">
+          <div class="seat-setup-card">
+            <div class="seat-setup-title">個室</div>
+            <div class="form-group">
+              <label>名前</label>
+              <input type="text" id="name-個室" placeholder="例：田中">
+            </div>
+            <div class="form-group">
+              <label>人数</label>
+              <input type="number" id="people-個室" value="0" min="0">
+            </div>
+            <button class="btn primary" style="width: 100%;" onclick="saveSeatInfo('個室')">保存</button>
+          </div>
+          <div class="seat-setup-card">
+            <div class="seat-setup-title">テーブル</div>
+            <div class="form-group">
+              <label>名前</label>
+              <input type="text" id="name-テーブル" placeholder="例：佐藤">
+            </div>
+            <div class="form-group">
+              <label>人数</label>
+              <input type="number" id="people-テーブル" value="0" min="0">
+            </div>
+            <button class="btn primary" style="width: 100%;" onclick="saveSeatInfo('テーブル')">保存</button>
+          </div>
+          <div class="seat-setup-card">
+            <div class="seat-setup-title">カウンター1</div>
+            <div class="form-group">
+              <label>名前</label>
+              <input type="text" id="name-カウンター1" placeholder="例：鈴木">
+            </div>
+            <div class="form-group">
+              <label>人数</label>
+              <input type="number" id="people-カウンター1" value="0" min="0">
+            </div>
+            <button class="btn primary" style="width: 100%;" onclick="saveSeatInfo('カウンター1')">保存</button>
+          </div>
+          <div class="seat-setup-card">
+            <div class="seat-setup-title">カウンター2</div>
+            <div class="form-group">
+              <label>名前</label>
+              <input type="text" id="name-カウンター2" placeholder="例：鈴木">
+            </div>
+            <div class="form-group">
+              <label>人数</label>
+              <input type="number" id="people-カウンター2" value="0" min="0">
+            </div>
+            <button class="btn primary" style="width: 100%;" onclick="saveSeatInfo('カウンター2')">保存</button>
+          </div>
+          <div class="seat-setup-card">
+            <div class="seat-setup-title">カウンター3</div>
+            <div class="form-group">
+              <label>名前</label>
+              <input type="text" id="name-カウンター3" placeholder="例：鈴木">
+            </div>
+            <div class="form-group">
+              <label>人数</label>
+              <input type="number" id="people-カウンター3" value="0" min="0">
+            </div>
+            <button class="btn primary" style="width: 100%;" onclick="saveSeatInfo('カウンター3')">保存</button>
+          </div>
+        </div>
+        <button class="btn primary" style="width: 100%;" onclick="goToMenu()">設定完了</button>
+      </div>
+
+      <!-- Menu Screen -->
+      <div id="menuScreen" class="screen">
+        <div id="addedBanner"></div>
+        <div class="screen-title">メニュー選択</div>
+        
+        <div class="category-tabs">
+          <button class="category-tab active" onclick="switchCategory(this, 'dish')">料理</button>
+          <button class="category-tab" onclick="switchCategory(this, 'drink')">ドリンク</button>
+        </div>
+
+        <div id="dishCategory" class="category-content">
+          <div class="category-tabs" style="margin-bottom: 1.5rem;">
+            <button class="category-tab active" onclick="switchDish(this, 'course')">コース</button>
+            <button class="category-tab" onclick="switchDish(this, 'alacarte')">アラカルト</button>
+          </div>
+
+          <div id="courseSection">
+            <div class="course-grid">
+              <button class="course-btn" onclick="showConfirmModal('11000円コース', 11000)">11000円<br>コース</button>
+              <button class="course-btn" onclick="showConfirmModal('15000円コース', 15000)">15000円<br>コース</button>
+            </div>
+          </div>
+
+          <div id="alacartSection" style="display: none;">
+            <div class="input-modal">
+              <div style="font-weight: 500; margin-bottom: 1rem;">アラカルト注文</div>
+              <div class="form-group">
+                <label>大項目を選択</label>
+                <select id="alacartCategory">
+                  <option value="">-- 選択してください --</option>
+                  <option value="前菜">前菜</option>
+                  <option value="お椀">お椀 (お吸い物)</option>
+                  <option value="お造り">お造り</option>
+                  <option value="揚げ物">揚げ物</option>
+                  <option value="焼き物">焼き物</option>
+                  <option value="炊き合わせ">炊き合わせ</option>
+                  <option value="食事">食事</option>
+                  <option value="デザート">デザート</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>メニュー名</label>
+                <input type="text" id="alacartName" placeholder="例：本マグロ中トロ">
+              </div>
+              <div class="form-group">
+                <label>値段 (¥) ※省略可 - 会計時に入力</label>
+                <input type="number" id="alacartPrice" placeholder="3500" min="0">
+              </div>
+              <div class="form-group">
+                <label>数量</label>
+                <input type="number" id="alacartQty" value="1" min="1" class="qty-input">
+              </div>
+              <div style="display: flex; gap: 8px;">
+                <button class="btn primary" style="flex: 1;" onclick="addAlacart()">追加</button>
+                <button class="btn" style="flex: 1;" onclick="clearAlacartForm()">リセット</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="drinkCategory" class="category-content" style="display: none;">
+          <div class="category-tabs" id="drinkCategoryTabs">
+            <button class="category-tab active" onclick="filterDrink(this, 'sofdrink')">ソフドリ</button>
+            <button class="category-tab" onclick="filterDrink(this, 'sake')">日本酒</button>
+            <button class="category-tab" onclick="filterDrink(this, 'alcohol')">アルコール</button>
+            <button class="category-tab" onclick="filterDrink(this, 'shochu')">焼酎</button>
+            <button class="category-tab" onclick="filterDrink(this, 'wine')">ワイン</button>
+            <button class="category-tab" onclick="filterDrink(this, 'whiskey')">ウイスキー</button>
+          </div>
+          <div id="drinkMenuContent"></div>
+        </div>
+
+        <!-- Current Order Summary -->
+        <div id="orderSummaryBox" class="order-summary-box" style="display: none; margin-top: 1.5rem;">
+          <div id="selectedDishType" style="background: #333; color: #fff; padding: 1rem; margin: -1.5rem -1.5rem 1.5rem -1.5rem; font-weight: 700; text-align: center; font-size: 18px; letter-spacing: 1px;"></div>
+          <div class="order-summary-title">ご注文内容</div>
+          <div id="orderSummaryContent" style="margin-bottom: 1rem;"></div>
+          <div style="display: flex; gap: 8px; margin-top: 1.5rem;">
+            <button class="btn danger" style="flex: 1; font-size: 13px; padding: 10px;" onclick="clearOrders()">クリア</button>
+            <button class="btn primary" style="flex: 1; font-size: 13px; padding: 10px;" onclick="goToCheckout()">会計へ進む</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checkout Screen -->
+      <div id="checkoutScreen" class="screen">
+        <div class="screen-title">会計・確認</div>
+        
+        <div id="orderContainer">
+          <div class="empty-state">オーダーを追加してください</div>
+        </div>
+
+        <div class="summary">
+          <div class="summary-line">
+            <span class="summary-label">合計</span>
+            <span id="subtotalDisplay">¥0</span>
+          </div>
+          <div class="summary-line">
+            <span class="summary-label">（税込み）</span>
+            <span id="taxDisplay">¥0</span>
+          </div>
+          <div class="summary-line total">
+            <span>お支払い合計</span>
+            <span id="totalDisplay">¥0</span>
+          </div>
+        </div>
+
+        <div class="button-group">
+          <button class="btn danger" style="flex: 1;" onclick="clearOrders()">クリア</button>
+          <button class="btn primary" style="flex: 1;" onclick="completeCheckout()">会計確定</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const drinks = {
+      sofdrink: [
+        { name: '氷', price: 0 },
+        { name: 'お水', price: 0 },
+        { name: '炭酸水', price: 0 },
+        { name: '天然炭酸水', price: 800 },
+        { name: '天然炭酸入りサイダー', price: 700 },
+        { name: 'ブラットオレンジ', price: 1000 },
+        { name: '白ぶどう', price: 1000 },
+        { name: '緑茶', price: 0, type: 'tea' },
+        { name: 'ほうじ茶', price: 0, type: 'tea' }
+      ],
+      sake: [
+        { name: '吉田蔵u石川門', price: 1200 },
+        { name: '加賀鳶　辛口純米', price: 1200 },
+        { name: '五凜　純米', price: 1300 },
+        { name: '五凜　純米大吟醸', price: 1500 },
+        { name: '田光　純米', price: 1800 },
+        { name: '羽根屋　純米', price: 1500 },
+        { name: '黒龍　純米大吟醸', price: 1800 },
+        { name: '加賀鳶　極上原酒純米大吟醸', price: 2000 },
+        { name: '作　純米大吟醸', price: 2500 },
+        { name: '日日　山田錦', price: 2000 },
+        { name: '日日　愛山', price: 2500 },
+        { name: '白菊　純米大吟醸', price: 2500 },
+        { name: '風の森　純米', price: 2000 },
+        { name: '手取川　hand in hand', price: 3000 },
+        { name: '手取川　白山市山田錦', price: 3500 },
+        { name: '手取川　瑞流　山廃', price: 4000 },
+        { name: '黒龍　限定種', price: 5000 },
+        { name: 'はつごころ', price: 5000 },
+        { name: '加賀鳶　いかづち　純米大吟醸', price: 5000 },
+        { name: '万華鏡', price: 2500 }
+      ],
+      alcohol: [
+        { name: 'レモンサワー', price: 1000 },
+        { name: '梅酒', price: 1000, hasSplit: true },
+        { name: 'ビール', price: 800 },
+        { name: 'ノンアルビール', price: 800 }
+      ],
+      shochu: [
+        { name: '二階堂 吉四六', price: 800 },
+        { name: 'O,Henry', price: 1000 },
+        { name: '百年の孤独', price: 1200 },
+        { name: '月の中', price: 800 },
+        { name: 'なかむら', price: 800 },
+        { name: '魔王', price: 1000 },
+        { name: '山翡翠（やませみ）', price: 800 }
+      ],
+      wine: [
+        { name: '白ワイン - リースリング', price: null },
+        { name: '白ワイン - ソーヴィニョン', price: null },
+        { name: '白ワイン - シャルドネ', price: null },
+        { name: '赤ワイン - ブルゴーニュ', price: null },
+        { name: '赤ワイン - カベルネソーヴィニョン', price: null }
+      ],
+      whiskey: [
+        { name: '角', price: 800, hasSplit: true },
+        { name: '碧AO', price: 1000, hasSplit: true },
+        { name: '知多', price: 1100, hasSplit: true },
+        { name: '余市', price: 1100, hasSplit: true },
+        { name: '宮城峡', price: 1100, hasSplit: true },
+        { name: '響', price: 1500, hasSplit: true },
+        { name: '白州', price: 1500, hasSplit: true },
+        { name: '山崎', price: 1500, hasSplit: true },
+        { name: '山崎12年', price: 3500, hasSplit: true },
+        { name: '山崎18年', price: 7500, hasSplit: true },
+        { name: 'マッカラン 12年ダブルカスク', price: 1500, hasSplit: true },
+        { name: '十年明seven', price: 1300, hasSplit: true }
+      ]
+    };
+
+    const seatInfo = {
+      '個室': { name: '', people: 0 },
+      'テーブル': { name: '', people: 0 },
+      'カウンター1': { name: '', people: 0 },
+      'カウンター2': { name: '', people: 0 },
+      'カウンター3': { name: '', people: 0 }
+    };
+
+    let currentSeat = '個室';
+    let currentDrinkCategory = 'sofdrink';
+    let editingSeat = '';
+    let currentItem = null;
+    let orders = [];
+    let selectedDishType = '';
+    
+    // Google Apps ScriptのWebアプリURL（デプロイ済みURLを設定）
+    const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwBeig1l6ZBsd82kBMpZHB-Rc7J6elEHlhhL2SqCsxoReX1vh68lokMYEk-PEtJHTr8/exec';
+    
+    // 各席ごとにオーダーを保存
+    const seatOrders = {
+      '個室': [],
+      'テーブル': [],
+      'カウンター1': [],
+      'カウンター2': [],
+      'カウンター3': []
+    };
+
+    function saveSeatInfo(seat) {
+      const name = document.getElementById(`name-${seat}`).value.trim();
+      const people = parseInt(document.getElementById(`people-${seat}`).value) || 0;
+      seatInfo[seat].name = name;
+      seatInfo[seat].people = people;
+      updateSeatDisplay();
+    }
+
+    function openEditModal(seat) {
+      editingSeat = seat;
+      document.getElementById('editSeatName').value = seatInfo[seat].name;
+      document.getElementById('editSeatPeople').value = seatInfo[seat].people;
+      document.getElementById('editSeatModal').classList.add('active');
+    }
+
+    function closeEditModal() {
+      document.getElementById('editSeatModal').classList.remove('active');
+    }
+
+    function saveEditSeatInfo() {
+      const name = document.getElementById('editSeatName').value.trim();
+      const people = parseInt(document.getElementById('editSeatPeople').value) || 0;
+      seatInfo[editingSeat].name = name;
+      seatInfo[editingSeat].people = people;
+      updateSeatDisplay();
+      closeEditModal();
+    }
+
+    function updateSeatDisplay() {
+      Object.keys(seatInfo).forEach(seat => {
+        const info = seatInfo[seat];
+        const infoEl = document.getElementById(`info-${seat}`);
+        if (info.name) {
+          infoEl.textContent = `${info.name} ${info.people}名`;
+        } else {
+          infoEl.textContent = '';
+        }
+      });
+    }
+
+    function selectSeat(btn) {
+      const seatName = btn.getAttribute('data-seat');
+      
+      // 前の席のオーダーと料理タイプを保存
+      seatOrders[currentSeat] = [...orders];
+      
+      // 新しい席に切り替え
+      currentSeat = seatName;
+      orders = [...seatOrders[currentSeat]];
+      
+      document.querySelectorAll('.seat-btn-header').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('setupScreen').classList.remove('active');
+      document.getElementById('menuScreen').classList.add('active');
+      document.getElementById('checkoutScreen').classList.remove('active');
+      document.getElementById('addedBanner').innerHTML = '';
+      updateOrderDisplay();
+    }
+
+    function switchCategory(btn, cat) {
+      document.querySelectorAll('.category-content').forEach(c => c.style.display = 'none');
+      document.querySelectorAll('.category-tabs')[0].querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(cat === 'dish' ? 'dishCategory' : 'drinkCategory').style.display = 'block';
+      if (cat === 'drink') filterDrinkInit();
+    }
+
+    function switchDish(btn, type) {
+      document.querySelectorAll('.category-tabs')[1].querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('courseSection').style.display = type === 'course' ? 'block' : 'none';
+      document.getElementById('alacartSection').style.display = type === 'alacarte' ? 'block' : 'none';
+    }
+
+    function filterDrinkInit() {
+      filterDrink(document.querySelector('#drinkCategoryTabs .category-tab'), 'sofdrink');
+    }
+
+    function filterDrink(btn, category) {
+      currentDrinkCategory = category;
+      document.getElementById('drinkCategoryTabs').querySelectorAll('.category-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      const menuContent = document.getElementById('drinkMenuContent');
+      menuContent.innerHTML = '<div class="menu-grid">' + drinks[category].map(item => 
+        `<div class="menu-item" onclick="selectDrink('${item.name}', ${item.price}, '${item.type || ''}', ${item.hasSplit || false})">${item.name}<br><span style="font-size:12px;color:#999;">${item.price !== null ? '¥' + item.price.toLocaleString() : 'カスタム'}</span></div>`
+      ).join('') + '</div>';
+    }
+
+    function selectDrink(name, price, type, hasSplit) {
+      currentItem = { name, price, category: currentDrinkCategory };
+      
+      if (type === 'tea') {
+        showOptionsModal(name + ' - 温度を選択', ['Hot', 'Cold'], (opt) => {
+          showQtyModal(name + '（' + opt + '）', price);
+        });
+      } else if (currentDrinkCategory === 'shochu' || hasSplit) {
+        showOptionsModal(name + ' - 割り方を選択', ['ロック', '水割り', 'ソーダ割り', 'お湯割り'], (opt) => {
+          showQtyModal(name + '（' + opt + '）', price);
+        });
+      } else if (currentDrinkCategory === 'wine') {
+        showOptionsModal(name + ' - 割り方を選択', ['ロック', '水割り', 'ソーダ割り', 'お湯割り'], (opt) => {
+          showWineCustomModal(name + '（' + opt + '）');
+        });
+      } else if (price === null) {
+        showWineCustomModal(name);
+      } else {
+        showQtyModal(name, price);
+      }
+    }
+
+    function showOptionsModal(title, options, callback) {
+      document.getElementById('optionsTitle').textContent = title;
+      const grid = document.getElementById('optionsGrid');
+      grid.innerHTML = options.map(opt => 
+        `<button class="option-btn" onclick="selectOption('${opt}')">${opt}</button>`
+      ).join('');
+      window.optionCallback = callback;
+      document.getElementById('optionsModal').classList.add('active');
+    }
+
+    function selectOption(option) {
+      closeOptionsModal();
+      if (window.optionCallback) window.optionCallback(option);
+    }
+
+    function closeOptionsModal() {
+      document.getElementById('optionsModal').classList.remove('active');
+    }
+
+    function showWineCustomModal(name) {
+      document.getElementById('qtyTitle').textContent = name + ' - 価格を入力';
+      document.getElementById('qtyContent').innerHTML = `
+        <div class="form-group">
+          <label>価格 (¥)</label>
+          <input type="number" id="winePrice" placeholder="3500" min="0">
+        </div>
+        <div class="form-group">
+          <label>数量</label>
+          <input type="number" id="wineQty" value="1" min="1" class="qty-input">
+        </div>
+      `;
+      currentItem = { name, price: null };
+      document.getElementById('qtyModal').classList.add('active');
+    }
+
+    function showQtyModal(name, price) {
+      document.getElementById('qtyTitle').textContent = name;
+      document.getElementById('qtyContent').innerHTML = `
+        <div class="form-group">
+          <label>数量</label>
+          <input type="number" id="qtyValue" value="1" min="1" class="qty-input">
+        </div>
+      `;
+      currentItem = { name, price };
+      document.getElementById('qtyModal').classList.add('active');
+    }
+
+    function confirmQty() {
+      let name = currentItem.name;
+      let price = currentItem.price;
+      let qty = 1;
+
+      if (currentItem.price === null) {
+        const customPrice = parseInt(document.getElementById('winePrice').value);
+        qty = parseInt(document.getElementById('wineQty').value);
+        if (!customPrice || customPrice < 1) {
+          alert('価格を入力してください');
+          return;
+        }
+        price = customPrice;
+      } else {
+        qty = parseInt(document.getElementById('qtyValue').value);
+      }
+
+      if (qty < 1) {
+        alert('1以上の数量を入力してください');
+        return;
+      }
+
+      for (let i = 0; i < qty; i++) {
+        orders.push({ name, price, id: Date.now() + i });
+      }
+
+      closeQtyModal();
+      showAddedBanner(name, qty);
+      updateOrderDisplay();
+    }
+
+    function closeQtyModal() {
+      document.getElementById('qtyModal').classList.remove('active');
+    }
+
+    function showAddedBanner(name, qty) {
+      const banner = document.getElementById('addedBanner');
+      banner.innerHTML = `<div class="added-banner">✓ ${name}×${qty}を追加しました</div>`;
+      setTimeout(() => {
+        banner.innerHTML = '';
+      }, 3000);
+    }
+
+    function showConfirmModal(name, price) {
+      document.getElementById('confirmQty').value = 1;
+      currentItem = { name, price };
+      selectedDishType = name;
+      document.getElementById('confirmModal').classList.add('active');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.remove('active');
+    }
+
+    function addConfirmedOrder() {
+      const qty = parseInt(document.getElementById('confirmQty').value);
+      if (qty < 1) {
+        alert('1以上の数量を入力してください');
+        return;
+      }
+      for (let i = 0; i < qty; i++) {
+        orders.push({ name: currentItem.name, price: currentItem.price, id: Date.now() + i });
+      }
+      closeConfirmModal();
+      goToCheckout();
+    }
+
+    function addAlacart() {
+      const category = document.getElementById('alacartCategory').value;
+      const name = document.getElementById('alacartName').value.trim();
+      const price = parseInt(document.getElementById('alacartPrice').value) || 0;
+      const qty = parseInt(document.getElementById('alacartQty').value);
+      
+      if (!category || !name || qty < 1) {
+        alert('大項目、メニュー名、数量を入力してください');
+        return;
+      }
+      
+      // 最初のアラカルト追加時にタイプを記録
+      if (orders.length === 0 || !selectedDishType.includes('アラカルト')) {
+        selectedDishType = 'アラカルト';
+      }
+      
+      for (let i = 0; i < qty; i++) {
+        orders.push({ name: `${category}: ${name}`, price, id: Date.now() + i });
+      }
+      showAddedBanner(`${category}: ${name}`, qty);
+      clearAlacartForm();
+      updateOrderDisplay();
+    }
+
+    function clearAlacartForm() {
+      document.getElementById('alacartCategory').value = '';
+      document.getElementById('alacartName').value = '';
+      document.getElementById('alacartPrice').value = '';
+      document.getElementById('alacartQty').value = 1;
+    }
+
+    function goToCheckout() {
+      document.getElementById('menuScreen').classList.remove('active');
+      document.getElementById('checkoutScreen').classList.add('active');
+      updateOrderDisplay();
+    }
+
+    function goToMenu() {
+      document.getElementById('setupScreen').classList.remove('active');
+      document.getElementById('menuScreen').classList.add('active');
+    }
+
+    function updateOrderDisplay() {
+      const container = document.getElementById('orderContainer');
+      const summaryBox = document.getElementById('orderSummaryBox');
+      const selectedDishTypeEl = document.getElementById('selectedDishType');
+      
+      if (orders.length === 0) {
+        container.innerHTML = '<div class="empty-state">オーダーを追加してください</div>';
+        summaryBox.style.display = 'none';
+      } else {
+        const grouped = {};
+        orders.forEach(order => {
+          if (!grouped[order.name]) {
+            grouped[order.name] = { price: order.price, count: 0 };
+          }
+          grouped[order.name].count++;
+        });
+        
+        // 会計画面のオーダーリスト
+        let html = '<div class="order-list">';
+        for (const [name, data] of Object.entries(grouped)) {
+          html += `<div class="order-item"><span class="order-item-name">${name}</span><span class="order-item-qty">×${data.count}</span><span class="order-item-price">¥${(data.price * data.count).toLocaleString()}</span><button class="order-item-remove" onclick="removeAllByName('${name.replace(/'/g, "\\'")}')">✕</button></div>`;
+        }
+        html += '</div>';
+        container.innerHTML = html;
+        
+        // メニュー画面のオーダーサマリー（表形式）
+        let summaryHtml = '<div class="order-summary-header"><div class="order-summary-header-item">商品名</div><div class="order-summary-header-qty">数量</div><div class="order-summary-header-price">小計</div></div>';
+        
+        const subtotal = Math.round(orders.reduce((sum, o) => sum + o.price, 0));
+        const tax = Math.round(subtotal * 0.1);
+        const total = subtotal + tax;
+        
+        for (const [name, data] of Object.entries(grouped)) {
+          summaryHtml += `<div class="order-summary-item"><div class="order-summary-item-name">${name}</div><div class="order-summary-item-qty">×${data.count}</div><div class="order-summary-item-price">¥${(data.price * data.count).toLocaleString()}</div></div>`;
+        }
+        
+        summaryHtml += `<div class="order-summary-total"><div style="text-align: left;">合計</div><div></div><div class="order-summary-header-price">¥${total.toLocaleString()}</div></div>`;
+        document.getElementById('orderSummaryContent').innerHTML = summaryHtml;
+        
+        // 選択中の料理タイプを表示
+        if (selectedDishType) {
+          selectedDishTypeEl.textContent = selectedDishType;
+        }
+        
+        summaryBox.style.display = 'block';
+      }
+      updateSummary();
+    }
+
+    function removeAllByName(name) {
+      orders = orders.filter(o => o.name !== name);
+      updateOrderDisplay();
+    }
+
+    function updateSummary() {
+      const subtotal = Math.round(orders.reduce((sum, o) => sum + o.price, 0));
+      document.getElementById('subtotalDisplay').textContent = '¥' + subtotal.toLocaleString();
+      document.getElementById('taxDisplay').textContent = '¥0';
+      document.getElementById('totalDisplay').textContent = '¥' + subtotal.toLocaleString();
+    }
+
+    function clearOrders() {
+      if (confirm('オーダーをクリアしますか？')) {
+        orders = [];
+        selectedDishType = '';
+        updateOrderDisplay();
+      }
+    }
+
+    function completeCheckout() {
+      if (orders.length === 0) {
+        alert('オーダーが選択されていません');
+        return;
+      }
+      const total = Math.round(orders.reduce((sum, o) => sum + o.price, 0));
+      const seatData = seatInfo[currentSeat];
+      const seatDisplay = seatData.name ? `${seatData.name}様 (${seatData.people}名)` : currentSeat;
+      const grouped = {};
+      orders.forEach(order => {
+        if (!grouped[order.name]) {
+          grouped[order.name] = { count: 0, price: 0 };
+        }
+        grouped[order.name].count++;
+        grouped[order.name].price = order.price;
+      });
+      const orderDetail = Object.entries(grouped).map(([name, data]) => `${name}×${data.count}`).join('、');
+      
+      alert(`【会計確定】\n席: ${seatDisplay}\n注文: ${orderDetail}\n合計: ¥${total.toLocaleString()}`);
+      
+      // Google Apps Scriptに送信
+      if (GOOGLE_APPS_SCRIPT_URL && GOOGLE_APPS_SCRIPT_URL !== 'YOUR_DEPLOYMENT_URL_HERE') {
+        sendToGoogleSheet(seatDisplay, seatData.people, selectedDishType, orderDetail, total);
+      }
+      
+      // 会計確定後、この席のオーダーをクリア
+      orders = [];
+      selectedDishType = '';
+      seatOrders[currentSeat] = [];
+      updateOrderDisplay();
+    }
+
+    function sendToGoogleSheet(seat, people, dishType, orderDetail, total) {
+      const payload = {
+        seat: seat,
+        people: people,
+        dishType: dishType,
+        orderDetail: orderDetail,
+        total: total
+      };
+
+      fetch(GOOGLE_APPS_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.status === 'success') {
+          console.log('✓ スプレッドシートに記録されました');
+        } else {
+          console.error('記録失敗:', data.message);
+        }
+      })
+      .catch(error => {
+        console.error('送信エラー:', error);
+      });
+    }
+  </script>
+</body>
+</html>
